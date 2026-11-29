@@ -569,8 +569,7 @@ window.RECEPTY = (async () => {
   const PORADI = [7, 15, 1, 22, 11, 4, 19, 9, 24, 13, 2, 17, 6, 20, 12, 3, 23, 10, 16, 5, 21, 8, 14, 18];
   const OLEJE = window.OLEJE;
   let tipy = Object.fromEntries(window.TIPY.map(t => [t.den, t]));
-  // Petitgrain český e-shop nemá, odkaz vede do amerického
-  const ODKAZY = { petitgrain: 'https://www.youngliving.com/us/en/product/petitgrain-essential-oil' };
+  const ODKAZY = { petitgrain: 'https://www.youngliving.com/cs_cz/products/id/68419' };
   const eshop = id => ODKAZY[id] || `https://www.youngliving.com/cs_CZ/products/id/${id}`;
   const kapek = n => n === 1 ? 'kapka' : n < 5 ? 'kapky' : 'kapek';
   const dni = n => n === 1 ? 'den' : n < 5 ? 'dny' : 'dní';
