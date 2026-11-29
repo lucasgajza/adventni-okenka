@@ -502,7 +502,7 @@ window.RECEPTY = (async () => {
   const foto = id => /^[\w-]{20,80}$/.test(id) ? `https://lh3.googleusercontent.com/d/${id}=w1000` : '';
   const VYCHOZI = window.TIPY.slice();
   // Produkty Young Living, které nejsou mezi oleji (fotka v img/oleje/<číslo>.jpg)
-  const DALSI = [[/\bV-?6\b/i, 380], [/^life\s*9/i, 5056], [/ningxia\s*red/i, 257], [/evergreen\s*essence/i, 72135]];
+  const DALSI = [[/\bV-?6\b/i, 380], [/^life\s*9/i, 5056], [/ningxia\s*red/i, 257], [/evergreen\s*essence/i, 72135], [/petitgrain/i, 'petitgrain']];
   // Sjednocení zápisu surovin z formuláře
   const OPRAVY = {
     'základ: ethanol (líh) nebo augeo v poměru': (n, m) => ['Ethanol (líh) nebo Augeo', 'v poměru ' + m],
@@ -569,14 +569,16 @@ window.RECEPTY = (async () => {
   const PORADI = [7, 15, 1, 22, 11, 4, 19, 9, 24, 13, 2, 17, 6, 20, 12, 3, 23, 10, 16, 5, 21, 8, 14, 18];
   const OLEJE = window.OLEJE;
   let tipy = Object.fromEntries(window.TIPY.map(t => [t.den, t]));
-  const eshop = id => `https://www.youngliving.com/cs_CZ/products/id/${id}`;
+  // Petitgrain český e-shop nemá, odkaz vede do amerického
+  const ODKAZY = { petitgrain: 'https://www.youngliving.com/us/en/product/petitgrain-essential-oil' };
+  const eshop = id => ODKAZY[id] || `https://www.youngliving.com/cs_CZ/products/id/${id}`;
   const kapek = n => n === 1 ? 'kapka' : n < 5 ? 'kapky' : 'kapek';
   const dni = n => n === 1 ? 'den' : n < 5 ? 'dny' : 'dní';
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // Položka složení: [klíč z OLEJE, množství] nebo [název produktu, množství, id z e-shopu]
   const olej = ([k, , id]) => Object.hasOwn(OLEJE, k) ? { ...OLEJE[k], src: `img/${k}.jpg?v=4` }
-    : id ? { nazev: k, id, stitek: k.replace(/ \(.+\)$/, ''), barva: '#c9a14f', src: `img/oleje/${id}.jpg` } : null;
+    : id ? { nazev: k, id, stitek: k.replace(/ \(.+\)$/, ''), barva: id === 'petitgrain' ? '#4f8f3a' : '#c9a14f', src: `img/oleje/${id}.jpg` } : null;
   const znamy = t => t.slozeni.filter(polozka => olej(polozka));
 
   // Oficiální fotka lahvičky z e-shopu Young Living
