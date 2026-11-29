@@ -221,7 +221,9 @@
   .karta h3::after { content: ""; flex: 1; height: 1px; background: var(--linka); }
   .oleje { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
   .oleje li { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 1px solid var(--linka); border-radius: 6px; background: #fff; }
-  .mini-jiny { display: grid; place-items: center; } .mini-jiny svg { width: 18px; height: 24px; }
+  .mini-jiny { display: grid; place-items: center; mix-blend-mode: normal; } .mini-jiny svg { width: 40px; height: 40px; }
+  .ikona { fill: none; stroke: var(--vino); stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+  .ikona .z { fill: rgba(226,194,125,.55); }
   .mini { width: 48px; height: 64px; flex: none; object-fit: contain; mix-blend-mode: multiply; background: #fbf8f3; border-radius: 4px; padding: 4px 8px; box-sizing: content-box; }
   .olej { flex: 1; min-width: 0; }
   .olej a { color: var(--text); font-weight: 600; font-size: 14px; text-decoration: none; line-height: 1.35; display: block; }
@@ -230,7 +232,20 @@
   .kapicky { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 66px; }
   .kapicky svg { width: 10px; height: 14px; }
   .mnozstvi { flex: none; max-width: 40%; text-align: right; font-size: 13px; font-weight: 600; color: var(--vino); line-height: 1.35; }
-  .karta p.text { margin: 0; line-height: 1.65; font-size: 14.5px; padding-top: 2px; }
+  .karta .text { margin: 0; line-height: 1.65; font-size: 14.5px; padding-top: 2px; }
+  .karta .text p { margin: 0 0 10px; }
+  .karta .text > :last-child { margin-bottom: 0; }
+  .karta .text .nadpisek { font-weight: 700; color: var(--vino); margin: 16px 0 6px; }
+  .karta .text > .nadpisek:first-child { margin-top: 0; }
+  .karta .text b { color: var(--vino); }
+  .kroky { list-style: none; counter-reset: krok; margin: 4px 0 12px; padding: 0; }
+  .kroky li { counter-increment: krok; position: relative; padding: 0 0 10px 38px; }
+  .kroky li::before { content: counter(krok); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--vino); color: #fff; font: 600 13px/26px Montserrat, sans-serif; text-align: center; }
+  .kroky li:not(:last-child)::after { content: ""; position: absolute; left: 12.5px; top: 30px; bottom: 4px; width: 1px; background: rgba(122,29,43,.22); }
+  .body { list-style: none; margin: 2px 0 12px; padding: 0; }
+  .body li { position: relative; padding: 0 0 5px 20px; }
+  .body li::before { content: ""; position: absolute; left: 4px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--zlato); }
   .tip {
     margin: 34px 0 0; padding: 26px 6px 0; border-top: 1px solid var(--zlato-syte); position: relative; text-align: center;
   }
@@ -445,7 +460,7 @@
       <h3 id="k-slozeni-nadpis">Složení směsi</h3>
       <ul class="oleje" id="k-oleje"></ul>
       <h3>Jak na to</h3>
-      <p class="text" id="k-postup"></p>
+      <div class="text" id="k-postup"></div>
       <div class="tip"><b id="k-tip-nadpis">Tip od nás</b><span id="k-tip"></span></div>
       <div class="tlacitka">
         <button class="btn btn-fial" id="k-sdilet">
@@ -486,19 +501,38 @@ window.RECEPTY = (async () => {
     }
   const foto = id => /^[\w-]{20,80}$/.test(id) ? `https://lh3.googleusercontent.com/d/${id}=w1000` : '';
   const VYCHOZI = window.TIPY.slice();
+  // Produkty Young Living, které nejsou mezi oleji (fotka v img/oleje/<číslo>.jpg)
+  const DALSI = [[/\bV-?6\b/i, 380], [/^life\s*9/i, 5056], [/ningxia\s*red/i, 257], [/evergreen\s*essence/i, 72135]];
+  // Sjednocení zápisu surovin z formuláře
+  const OPRAVY = {
+    'základ: ethanol (líh) nebo augeo v poměru': (n, m) => ['Ethanol (líh) nebo Augeo', 'v poměru ' + m],
+    '10 dóziček': () => ['Dózičky po 5 ml', '10 ks']
+  };
+  const velke = t => t.charAt(0).toLocaleUpperCase('cs') + t.slice(1);
+  const uhladMnozstvi = t => t.replace(/(\d)\s?(g|ml|l|kg)\b/g, '$1 $2').replace(/^(\d+(?:,\d+)?) PL$/, '$1 lžíce').replace(/^dle výběru do plna$/i, 'do plna');
   function zpracuj(data) {
     window.TIPY = VYCHOZI.slice();
     for (const r of data.recepty || []) {
       // Řádek „Název – množství“. Množství je počet kapek, nebo volný text (2 lžíce, 50 ml).
       const slozeni = String(r.slozeni).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
         const m = /^(.+?)\s+–\s+(.+)$/.exec(l) || /^(.+?)\s+-\s+(.+)$/.exec(l) || [l, l, ''];
-        const nazev = m[1].trim(), k = klicJmena(nazev), p = produkty[k];
-        const c = /^(\d{1,2})(\s*kap\S*)?$/i.exec(m[2].trim());
-        const mnozstvi = c && +c[1] >= 1 && +c[1] <= 20 ? +c[1] : m[2].trim();
+        let nazev = m[1].trim().replace(/\s+/g, ' ').replace(/epsonsk/gi, 'epsomsk'), puvodni = m[2].trim();
+        const oprava = OPRAVY[nazev.toLowerCase()];
+        if (oprava) [nazev, puvodni] = oprava(nazev, puvodni);
+        nazev = velke(nazev);
+        const k = klicJmena(nazev), p = produkty[k];
+        // Číslo nebo „4 kapky“ je počet kapek, „1 kapsle“ už ne
+        const c = /^(\d{1,2})(\s*kap(ka|ky|ek|ku))?$/i.exec(puvodni);
+        const mnozstvi = c && +c[1] >= 1 && +c[1] <= 20 ? +c[1] : uhladMnozstvi(puvodni);
         if (klic[k]) return [klic[k], mnozstvi];
         if (p && podleId[p[0]]) return [podleId[p[0]], mnozstvi];
-        return [p ? p[1] : nazev, mnozstvi, p ? p[0] : null];
+        if (p) return [p[1], mnozstvi, p[0]];
+        const d = DALSI.find(([re]) => re.test(nazev));
+        return [nazev, mnozstvi, d ? d[1] : null];
       });
+      // Suchý šampon má škrob jen v postupu, do surovin ho doplnit
+      if (/suchý šampon/i.test(r.nazev) && /škrob/i.test(r.postup) && !slozeni.some(x => /škrob/i.test(x[0])))
+        slozeni.unshift(['Kukuřičný škrob', 'podle potřeby']);
       if (!slozeni.length || !r.nazev) continue;
       const tip = { den: r.den, nazev: r.nazev, nalada: r.nalada, pouziti: r.kategorie || r.pouziti || 'Kombinace do difuzéru', slozeni,
                     postup: r.postup, tip: r.tip, foto: foto(r.fotoSmes),
@@ -637,7 +671,6 @@ window.RECEPTY = (async () => {
     // Poslední šuplíček se poprvé otevře slavnostně a z něj vyletí vánoční přání
     if (den === 24 && dnes >= 24 && !finaleVidene()) {
       ulozOtevrene(den);
-      try { localStorage.setItem(KLIC + '-finale', '1'); } catch (e) {}
       pridejPrani();
       slavnostniOtevreni(btn);
       return;
@@ -695,15 +728,72 @@ window.RECEPTY = (async () => {
 
   const zavoj = document.getElementById('zavoj');
   let posledniFokus = null;
+  // Drobné překlepy a jednotný zápis v textech z formuláře
+  const OPRAVY_TEXTU = [[/mísnost/g, 'místnost'], [/difuzeru/g, 'difuzéru'], [/dodáva /g, 'dodává '], [/epsonsk/gi, 'epsomsk'],
+    [/dřev\. víčk/g, 'dřevěným víčk'], [/vit\. E/g, 'vitamín E'], [/[“"]([^”"]+)[”"]/g, '„$1“'], [/[ \t]{2,}/g, ' '], [/ +([,.!?])/g, '$1']];
+  const opravText = t => OPRAVY_TEXTU.reduce((a, [re, za]) => a.replace(re, za), String(t)).trim();
+  // Postup: očíslované řádky jako kroky, odrážky jako seznam, řádek s dvojtečkou jako nadpisek, dlouhý odstavec po větách
+  function naHtml(text) {
+    let radky = opravText(text || '').split('\n').map(r => r.trim());
+    if (radky.length === 1 && radky[0].length > 240) {
+      const vety = [];
+      for (const kus of radky[0].match(/[^.!?]+(?:[.!?]+|$)/g) || []) {
+        const pred = vety[vety.length - 1];
+        if (pred && (/\b(např|cca|tzv|resp|apod|tj|vit|ml|min|dřev)\.$/i.test(pred.trim()) || !/^\s*[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(kus))) vety[vety.length - 1] += kus;
+        else vety.push(kus);
+      }
+      radky = vety.map(v => v.trim());
+    }
+    let html = '', seznam = '';
+    const konec = () => { if (seznam) html += `</${seznam}>`; seznam = ''; };
+    const otevri = (tag, cls) => { if (seznam !== tag) { konec(); html += `<${tag} class="${cls}">`; seznam = tag; } };
+    for (const r of radky) {
+      let m;
+      if (!r) { konec(); continue; }
+      if ((m = /^(\d{1,2})[.)]\s*(.+)$/.exec(r))) { otevri('ol', 'kroky'); html += `<li>${esc(m[2])}</li>`; continue; }
+      if ((m = /^[-•–*]\s*(.+)$/.exec(r))) { otevri('ul', 'body'); html += `<li>${esc(m[1])}</li>`; continue; }
+      konec();
+      if (/:$/.test(r) && r.length <= 70) { html += `<p class="nadpisek">${esc(r.slice(0, -1))}</p>`; continue; }
+      if ((m = /^(Můj tip|Tip|Skladování|Pozor|Poznámka):\s*(.+)$/i.exec(r))) { html += `<p><b>${esc(m[1])}:</b> ${esc(m[2])}</p>`; continue; }
+      html += `<p>${esc(r)}</p>`;
+    }
+    konec();
+    return html;
+  }
+  // Ikonky běžných surovin, které nejsou v e-shopu Young Living
+  const IKONY = {
+    olej: '<path d="M10.5 3h3v3.2l2 2.3V20a1.5 1.5 0 0 1-1.5 1.5h-4A1.5 1.5 0 0 1 8.5 20V8.5l2-2.3z"/><path d="M8.5 12.5h7" /><path class="z" d="M12 14.6c-.9 1.2-1.5 2-1.5 2.7a1.5 1.5 0 0 0 3 0c0-.7-.6-1.5-1.5-2.7z"/>',
+    esencialni: '<path d="M10 2.5h4v3h-4z"/><path d="M9 5.5h6v2H9z"/><rect class="z" x="7.5" y="7.5" width="9" height="14" rx="2"/><path d="M9.5 13h5"/>',
+    maslo: '<rect x="5" y="5" width="14" height="3.5" rx="1.2"/><path d="M6 8.5h12V18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path class="z" d="M8.5 13.5c1.2-1.6 2.4 1.6 3.5 0s2.3 1.6 3.5 0v3.5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1z"/>',
+    vosk: '<path class="z" d="M8 3.5l3.5 2v4L8 11.5l-3.5-2v-4z"/><path d="M15.5 3.5l3.5 2v4l-3.5 2-3.5-2v-4z"/><path class="z" d="M11.8 10l3.5 2v4l-3.5 2-3.5-2v-4z"/><path d="M8 16.5l3.5 2v3"/><path d="M19 16v-2.5"/>',
+    kapsle: '<rect x="3.5" y="9" width="17" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path class="z" d="M7.2 17.6a3.5 3.5 0 0 1-.9-4.9L8.4 9.9l5 3.6-2.1 2.9a3.5 3.5 0 0 1-4.1 1.2z"/>',
+    dozicka: '<ellipse cx="12" cy="7.5" rx="7.5" ry="2.5"/><path d="M4.5 7.5v3c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-3"/><path class="z" d="M5.5 13.2V17c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-3.8c-1.4.8-3.8 1.3-6.5 1.3s-5.1-.5-6.5-1.3z"/>',
+    sul: '<path d="M7 5h10M8 5v14a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V5"/><path class="z" d="M9.5 15l1.5-1.5 1.5 1.5-1.5 1.5zM12.5 12.5l1.3-1.3 1.3 1.3-1.3 1.3zM10.5 10l1-1 1 1-1 1zM12.6 17.2l1.2-1.2 1.2 1.2-1.2 1.2z"/>',
+    voda: '<path class="z" d="M12 3c-3.6 4.6-5.5 7.7-5.5 10.3a5.5 5.5 0 0 0 11 0C17.5 10.7 15.6 7.6 12 3z"/><path d="M9.3 13.6a2.8 2.8 0 0 0 2.4 3"/>',
+    mydlo: '<path d="M10 3h4.5M12 3v3.5"/><path d="M10 6.5h4v2h-4z"/><path d="M8 8.5h8a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 16 21.5H8A1.5 1.5 0 0 1 6.5 20V10A1.5 1.5 0 0 1 8 8.5z"/><circle class="z" cx="10.5" cy="15" r="1.6"/><circle class="z" cx="13.8" cy="17.2" r="1.1"/><circle class="z" cx="13.5" cy="13" r=".9"/>',
+    lih: '<path d="M10 3h4M10.5 3v6L5.6 18.2A2 2 0 0 0 7.4 21h9.2a2 2 0 0 0 1.8-2.8L13.5 9V3"/><path class="z" d="M7.8 15.5h8.4l1.4 2.7a1 1 0 0 1-.9 1.4H7.3a1 1 0 0 1-.9-1.4z"/>',
+    kvet: '<circle class="z" cx="12" cy="9" r="2"/><path d="M12 7a2.5 2.5 0 1 1 2.3-3.3A2.5 2.5 0 1 1 16 8.8 2.5 2.5 0 1 1 13.8 12 2.5 2.5 0 1 1 10.2 12 2.5 2.5 0 1 1 8 8.8a2.5 2.5 0 1 1 1.7-5.1A2.5 2.5 0 0 1 12 7z"/><path d="M12 11.5V21M12 17c-2.5 0-4-1.5-4.5-3.5 2.2 0 3.8 1.2 4.5 3.5zM12 18.5c2.2-.2 3.6-1.5 4-3.3-2 0-3.5 1.1-4 3.3z"/>',
+    skrob: '<path d="M3.5 12h17a8.5 8.5 0 0 1-17 0z"/><path class="z" d="M6 12c.8-2.4 3.4-4.2 6-4.2s5.2 1.8 6 4.2z"/><path d="M12 4.5v1M8.5 5.5l.5.8M15.5 5.5l-.5.8"/>',
+    listek: '<path class="z" d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19l9-9"/>'
+  };
+  function ikona(nazev, kapky) {
+    const n = nazev.toLowerCase();
+    const druh = /solubol|ethanol|líh|augeo|alkohol/.test(n) ? 'lih' : /máslo|kokos/.test(n) ? 'maslo' : /vosk/.test(n) ? 'vosk'
+      : /vitam|kapsl/.test(n) ? 'kapsle' : /dóz/.test(n) ? 'dozicka' : /sůl|soli\b/.test(n) ? 'sul' : /voda/.test(n) ? 'voda'
+      : /mýdl/.test(n) ? 'mydlo' : /bylin|květ|lístk/.test(n) ? 'kvet' : /škrob|kakao|mouk/.test(n) ? 'skrob'
+      : /olej/.test(n) ? 'olej' : kapky ? 'esencialni' : 'listek';
+    return `<svg class="ikona" viewBox="0 0 24 24" aria-hidden="true">${IKONY[druh]}</svg>`;
+  }
+
   function ukazKartu(den) {
     const t = tipy[den];
     posledniFokus = document.activeElement;
     document.getElementById('k-den').textContent = `${den}. prosince`;
     document.getElementById('k-nazev').textContent = t.nazev;
-    document.getElementById('k-nalada').textContent = t.nalada;
+    document.getElementById('k-nalada').textContent = opravText(t.nalada || '');
     document.getElementById('k-pouziti').textContent = t.pouziti;
-    document.getElementById('k-postup').textContent = t.postup;
-    document.getElementById('k-tip').textContent = t.tip || '';
+    document.getElementById('k-postup').innerHTML = naHtml(t.postup);
+    document.getElementById('k-tip').textContent = opravText(t.tip || '');
     document.querySelector('.tip').hidden = !t.tip;
     document.getElementById('k-tip-nadpis').textContent = t.autor ? 'Tip' : 'Tip od nás';
     const police = document.getElementById('k-police');
@@ -738,7 +828,7 @@ window.RECEPTY = (async () => {
       li.innerHTML = (o
         ? `<img class="mini" src="${o.src}" alt="" width="48" height="64">
         <span class="olej"><a href="${eshop(o.id)}" target="_blank" rel="noopener"></a><small>Koupit v e-shopu<span class="sipka"> ↗</span></small></span>`
-        : `<span class="mini mini-jiny">${difuzer ? kapka('#c9a14f') : '<svg viewBox="0 0 8 11" aria-hidden="true"><circle cx="4" cy="5.5" r="2.6" fill="#c9a14f"/></svg>'}</span><span class="olej"><a></a></span>`)
+        : `<span class="mini mini-jiny">${ikona(nazev, typeof n === 'number')}</span><span class="olej"><a></a></span>`)
         + (typeof n === 'number'
           ? `<span class="kapicky" role="img" aria-label="${n} ${kapek(n)}">${kapka(o ? o.barva : '#c9a14f').repeat(n)}</span>`
           : '<span class="mnozstvi"></span>');
@@ -815,6 +905,14 @@ window.RECEPTY = (async () => {
       document.querySelectorAll('.mrizka .okenko.otevrene').forEach(oznacVidene);
     }
     if (posledniFokus) posledniFokus.focus({ preventScroll: true });
+    // Po přečtení posledního receptu přijde vánoční přání, vyletí z 24. okénka
+    if (oslavaCeka) {
+      oslavaCeka = false;
+      try { localStorage.setItem(KLIC + '-finale', '1'); } catch (e) {}
+      const b = [...mrizka.querySelectorAll('.okenko')].find(o => o.querySelector('.cislo').textContent === '24');
+      const r = b.getBoundingClientRect();
+      setTimeout(() => finale({ x: r.left + r.width / 2, y: r.top + r.height / 2 }), BEZ_POHYBU ? 0 : 250);
+    }
   }
   document.getElementById('zavrit').addEventListener('click', zavri);
 
@@ -840,10 +938,12 @@ window.RECEPTY = (async () => {
     });
     setTimeout(() => o.forEach(b => b.classList.remove('vlna')), max * 1.4 + 1300);
   }
+  let oslavaCeka = false;
   async function slavnostniOtevreni(btn) {
+    oslavaCeka = true;
     if (BEZ_POHYBU) {
       btn.classList.add('otevrene');
-      finale({ poZavreni: () => ukazKartu(24) });
+      setTimeout(() => ukazKartu(24), 300);
       return;
     }
     suplik = suplik || 'ceka';   // během slavnosti nejde otevřít jiné okénko
@@ -855,8 +955,7 @@ window.RECEPTY = (async () => {
     suplik = null;
     await vysun(btn);
     btn.classList.remove('posledni');
-    const r = suplik.getBoundingClientRect();
-    finale({ x: r.left + r.width / 2, y: r.top + r.height / 2, poZavreni: () => ukazKartu(24) });
+    ukazKartu(24);
   }
 
   // Ohňostroj v barvách stránky: zlaté jiskry, žluté kapky, zelené lístky a čtyřcípé hvězdičky
