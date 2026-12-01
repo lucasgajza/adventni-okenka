@@ -173,7 +173,7 @@
   }
   .zavoj.ukaz { opacity: 1; pointer-events: auto; }
   .karta {
-    width: 100%; max-width: 500px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
+    width: 100%; max-width: 500px; max-height: calc(100vh - 32px); max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))); overflow-y: auto;
     background: linear-gradient(#8a2333, #8a2333) top / 100% 50% no-repeat, #fff; color: var(--text); border-radius: 8px;
     overscroll-behavior: none; scrollbar-width: none;
     box-shadow: 0 30px 80px rgba(0,0,0,.55); transform: translateY(24px) scale(.97); transition: transform .4s cubic-bezier(.2,.8,.2,1);
