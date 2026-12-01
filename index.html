@@ -424,7 +424,7 @@
     <div class="nadpis-mala">Adventní kalendář</div>
     <h1>Voňavé <em>Vánoce</em><br>po kapkách</h1>
     <p class="podtitul">Každý den otevřete jeden šuplíček a v něm na vás čeká překvapení, které pro vás nachystala Oily Crew.</p>
-    <div class="stav" id="stav">Načítám okénka…</div>
+    <div class="stav" id="stav"><span>Načítám okénka…</span></div>
   </header>
 
   <div class="krabice">
@@ -616,13 +616,13 @@ window.RECEPTY = (async () => {
   if (dnes === 0) {
     const zbyva = Math.ceil((new Date(ROK, 11, 1) - new Date().setHours(0, 0, 0, 0)) / 86400000);
     stav.innerHTML = zbyva <= 1
-      ? 'První okénko se otevře <strong>už zítra</strong>'
-      : `Do prvního okénka zbývá <strong>${zbyva} ${dni(zbyva)}</strong>`;
+      ? '<span>První okénko se otevře <strong>už zítra</strong></span>'
+      : `<span>Do prvního okénka zbývá <strong>${zbyva} ${dni(zbyva)}</strong></span>`;
   } else if (dnes >= 24) {
     stav.innerHTML = '<span><strong>Všechna okénka jsou otevřená.</strong> Krásné Vánoce!</span>';
     if (otevrena.includes(24)) pridejPrani();
   } else {
-    stav.innerHTML = `Dnes je <strong>${dnes}. prosince</strong> · otevřete si dnešní okénko`;
+    stav.innerHTML = `<span>Dnes je <strong>${dnes}. prosince</strong> · otevřete si dnešní okénko</span>`;
   }
 
   function vnitrek(t, zamceno) {
