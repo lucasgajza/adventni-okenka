@@ -363,6 +363,9 @@
     run(paprsky, [{ opacity: .55 }, { opacity: 1, offset: .15 }, { opacity: .45 }], { duration: 2000 });
     vybuch();
 
+    // Cílové místo každé fotky nastavím hned teď. Animace ho během letu
+    // překryje a po skončení už fotka stojí přesně tam, kde přistála.
+    rozloz();
     var kon = [];
     poradi.forEach(function (ci, slot) {
       var k = karty[ci], v = vejir[slot];
@@ -381,15 +384,15 @@
     }, 900);
     await Promise.all(kon);
 
-    // Hotové fotky předat CSS přechodům
+    // Hotové fotky zůstanou stát na místě. Přechod pro listování zapnu až
+    // o dva snímky později, aby Safari nepřehrálo skok z prostředku.
     karty.forEach(function (k) { k.style.opacity = 1; });
-    rozloz();
     anims.filter(function (a) { return a.effect && karty.indexOf(a.effect.target) >= 0; }).forEach(function (a) { a.cancel(); });
-    karty.forEach(function (k) { k.classList.add('pohyb'); });
-    lesk(karty[poradi[3]]);
-    stred.classList.add('vznasi');
-    run(zare, [{ opacity: .45 }, { opacity: .3 }], { duration: 1200 });
-    run(paprsky, [{ opacity: .45 }, { opacity: .25 }], { duration: 1200 });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      karty.forEach(function (k) { k.classList.add('pohyb'); });
+    }); });
+    run(zare, [{ opacity: .45 }, { opacity: 0 }], { duration: 1200 });
+    run(paprsky, [{ opacity: .45 }, { opacity: 0 }], { duration: 1200 });
 
     // 4) Postupně naběhne text
     textCasti.forEach(function (t, i) {
